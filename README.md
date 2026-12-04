@@ -1,37 +1,78 @@
-# 🚖 Q-Learning Taxi Agent
+# Q-Learning Taxi Agent
 
-This is my implementation of a Q-learning agent for the classic **Taxi-v3** environment.  
-The goal is simple: pick up the passenger, drop them off at the right destination, and do it as efficiently as possible.  
+A tabular Q-learning agent that learns Gymnasium's **Taxi** environment from scratch: drive to the passenger, pick them up, and drop them at the right one of four locations in as few moves as possible.
 
----
+![Python](https://img.shields.io/badge/python-3.10+-blue) ![Gymnasium](https://img.shields.io/badge/Gymnasium-Taxi-green) ![NumPy](https://img.shields.io/badge/NumPy-Q--table-013243)
 
-## 📊 Training Progress
+![Trained agent](media/taxi_agent.gif)
 
-I trained the agent for 1000+ episodes. At first, the rewards were heavily negative (the taxi was basically lost and racking up penalties). Over time, the Q-table updates kicked in, and the agent started to figure things out. Eventually, the rewards stabilized around positive values, which means it learned to complete the task consistently.
+## Results
 
-Here’s the reward curve during training:
+After 5,000 training episodes, the greedy policy (no exploration) was evaluated on 1,000 episodes with seeds it never trained on:
 
-![Training Curve](media/training_curve.png)
+| Metric | Value |
+|---|---|
+| Success rate | **100%** |
+| Mean reward per episode | **7.91** |
+| Mean steps per episode | **13.1** |
+| Training time (CPU) | ~4 seconds |
 
----
+For comparison, a random policy averages about −766 reward and finishes only ~6% of episodes within 200 steps, so the agent has learned a near-optimal route for every start state.
 
-## 🎥 Demo
+![Training curve](media/training_curve.png)
 
-A couple of runs of the trained agent:
+The curve starts deep in the negatives (illegal pick-ups and drop-offs cost −10 each, every move costs −1). It climbs as ε decays from 1.0 to 0.05 and settles just above zero. Training reward stays a little below the evaluation score because 5% of training moves are still random.
 
-- Short GIF preview:  
-  ![Taxi Agent Demo](media/taxi_agent.gif)
+## How it works
 
-- Full MP4 run:  
-  [Watch the video](media/taxi_agent.mp4)
+- **State**: 500 discrete states (taxi row × column × passenger location × destination).
+- **Actions**: 6 (south, north, east, west, pick up, drop off).
+- **Q-table**: a 500 × 6 NumPy array of expected returns, initialised to zero.
+- **Update rule** after each step:
 
----
+  `Q(s, a) ← Q(s, a) + α · [r + γ · maxₐ′ Q(s′, a′) − Q(s, a)]`
 
-## ⚙️ How to Run
+  with no bootstrap from terminal states.
+- **Exploration**: ε-greedy, ε decayed ×0.999 per episode down to 0.05.
 
-Clone the repo and install dependencies:
+| Hyperparameter | Value |
+|---|---|
+| Episodes | 5,000 |
+| Learning rate α | 0.1 |
+| Discount γ | 0.99 |
+| ε start / decay / min | 1.0 / 0.999 / 0.05 |
+| Max steps per episode | 200 |
+
+## Run it
 
 ```bash
-git clone https://github.com/aminishereai/Q-Learning-Taxi-Agent.git
-cd Q-Learning-Taxi-Agent
+git clone https://github.com/aminishereai/Q-Learning-Taxi-Agent-.git
+cd Q-Learning-Taxi-Agent-
 pip install -r requirements.txt
+
+python src/train_agent.py
+```
+
+This trains the agent, prints the evaluation above, saves `media/training_curve.png` and writes the Q-table to `q_table.npy`. Training is seeded, so results are reproducible.
+
+The notebook in `notebooks/Q_learning.ipynb` walks through the same agent step by step and renders the demo video in `media/`.
+
+> Gymnasium 1.4 renamed `Taxi-v3` to `Taxi-v4`. The script uses whichever one your install provides.
+
+## Project structure
+
+```
+├── src/train_agent.py        # training, greedy evaluation, plotting
+├── notebooks/Q_learning.ipynb
+├── media/                    # training curve, demo GIF and MP4
+└── requirements.txt
+```
+
+## Next steps
+
+- SARSA and Expected SARSA on the same environment for comparison
+- Move from a table to function approximation (see my [CartPole DQN](https://github.com/aminishereai/cartpole-dqn-))
+
+## Author
+
+Built by [Amin Giri](https://github.com/aminishereai).
